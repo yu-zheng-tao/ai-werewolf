@@ -172,6 +172,66 @@ export function GameOver() {
                   </motion.div>
                 )
               }
+
+              if (ev.phase === 'vote' && ev.action?.type === 'vote_result_detail') {
+                const { votes, reasons, eliminated } = ev.action
+                return (
+                  <motion.div
+                    key={`history-${i}`}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="bg-bg-card border border-red-950/30 rounded-xl overflow-hidden shadow-lg"
+                  >
+                    <div className="px-4 py-2 bg-red-950/20 border-b border-red-900/20 flex items-center justify-between">
+                      <span className="text-sm font-bold text-accent-red">🗳️ 投票结算 - 第 {ev.round} 轮</span>
+                      {eliminated && (
+                        <span className="text-xs bg-accent-red text-white px-2 py-0.5 rounded-full">
+                          放逐: {players.find(x => x.id === eliminated)?.seat}号
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4 space-y-3">
+                      {Object.entries(votes as Record<string, string>).map(([voterId, targetId]) => {
+                        const voter = players.find(x => x.id === voterId)
+                        const target = players.find(x => x.id === targetId)
+                        const reason = (reasons as any)?.[voterId] || '未记录理由'
+                        return (
+                          <div key={voterId} className="flex gap-4 items-start p-2 rounded-lg bg-white/5 border border-white/5">
+                            <div className="flex-shrink-0 w-8 text-center font-bold text-text-primary">
+                              {voter?.seat}号
+                            </div>
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-1">
+                                <span className="text-xs font-semibold text-text-secondary">投给了</span>
+                                <span className={`text-xs font-bold ${target ? 'text-accent-gold' : 'text-text-muted'}`}>
+                                  {target ? `${target.seat}号 (${target.name})` : '弃权'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-text-muted italic bg-black/20 p-2 rounded border border-white/5">
+                                <span className="text-accent-purple/60 mr-1">“</span>
+                                {reason}
+                                <span className="text-accent-purple/60 ml-1">”</span>
+                              </p>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </motion.div>
+                )
+              }
+
+              if (ev.player_id === 'system' && ev.action?.type === 'event' || (ev as any).type === 'event') {
+                return (
+                  <motion.div
+                    key={`history-${i}`}
+                    className="text-center py-2 px-4 bg-bg-secondary/30 rounded-lg border border-border/50 italic text-sm text-text-muted"
+                  >
+                    📢 {ev.action?.content || (ev as any).content}
+                  </motion.div>
+                )
+              }
+
               return null;
             })}
           </div>

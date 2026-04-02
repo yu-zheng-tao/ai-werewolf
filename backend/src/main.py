@@ -146,6 +146,8 @@ async def websocket_endpoint(ws: WebSocket, game_id: str):
 
             if cmd == "start":
                 asyncio.create_task(_run_game(orch, game_id))
+            elif cmd == "audio_finished":
+                orch.signal_audio_finished()
             elif cmd == "ping":
                 await ws.send_json({"type": "pong"})
     except WebSocketDisconnect:

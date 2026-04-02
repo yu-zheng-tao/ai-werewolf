@@ -36,7 +36,9 @@ function formatEvent(event: GameEvent, players: ReturnType<typeof useGameStore.g
     case 'vote_cast': {
       const p = getP(event.player)
       const t = getP(event.target)
-      return `🗳️ ${p?.seat}号${p?.name} → ${t?.seat}号${t?.name}`
+      let text = `🗳️ ${p?.seat}号${p?.name} → ${t?.seat}号${t?.name}`
+      if (event.reason) text += ` (${event.reason})`
+      return text
     }
     case 'vote_result': {
       if (event.eliminated) {

@@ -4,6 +4,7 @@ import { ThoughtChain } from './ThoughtChain'
 import { EventLog } from './EventLog'
 import { VotePanel } from './VotePanel'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useEffect, useRef } from 'react'
 
 const PHASE_LABELS: Record<string, { label: string; icon: string; bg: string }> = {
   night: { label: '夜晚', icon: '🌑', bg: 'from-indigo-950 to-slate-950' },
@@ -14,8 +15,33 @@ const PHASE_LABELS: Record<string, { label: string; icon: string; bg: string }> 
 }
 
 export function GameBoard() {
-  const { phase, round, players, currentSpeaker, nightActions, isGodMode, toggleGodMode, enableTTS, toggleTTS } = useGameStore()
+  const { phase, round, players, currentSpeaker, nightActions, isGodMode, toggleGodMode, enableTTS, toggleTTS, audioQueue } = useGameStore()
   const phaseInfo = PHASE_LABELS[phase] || PHASE_LABELS.night
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const playingRef = useRef(false)
+
+  useEffect(() => {
+    if (!enableTTS || audioQueue.length === 0 || playingRef.current) return
+    const playNext = () => {
+      const state = useGameStore.getState()
+      const queue = state.audioQueue
+      if (queue.length === 0) { 
+        playingRef.current = false
+        // Notify backend that all queued audio for this event is done
+        state.ws?.send(JSON.stringify({ type: 'audio_finished' }))
+        return 
+      }
+      const base64 = queue[0]
+      useGameStore.setState(s => ({ audioQueue: s.audioQueue.slice(1) }))
+      playingRef.current = true
+      const audio = new Audio(base64.startsWith('data:') ? base64 : `data:audio/mp3;base64,${base64}`)
+      audioRef.current = audio
+      audio.onended = playNext
+      audio.onerror = playNext
+      audio.play().catch(playNext)
+    }
+    playNext()
+  }, [audioQueue, enableTTS])
 
   return (
     <div className={`min-h-screen transition-all duration-1000 bg-gradient-to-b ${phaseInfo.bg} ${phase === 'night' ? 'night-mode' : 'day-mode'}`}>

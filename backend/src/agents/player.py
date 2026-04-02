@@ -7,8 +7,8 @@ from .prompts.templates import ROLE_PROMPTS, NIGHT_ACTION_PROMPTS, VOTE_PROMPT
 log = logging.getLogger(__name__)
 
 client = AsyncAnthropic(
-    base_url="https://coding.dashscope.aliyuncs.com/apps/anthropic",
-    auth_token="sk-sp-d92753cb3a4849cd898bceb27dc7f4f8",
+    base_url=os.getenv("ANTHROPIC_BASE_URL", "https://coding.dashscope.aliyuncs.com/apps/anthropic"),
+    api_key=os.environ.get("ANTHROPIC_API_KEY"),
 )
 
 CORE_WEREWOLF_RULES = """你正在参加一场标准的狼人杀游戏。你的目标是根据自己的身份帮助己方阵营获胜。
@@ -44,13 +44,13 @@ def _build_context(state: GameState, player: Player) -> str:
     # Add personal night action history
     personal_history = []
     for t in state.history:
-        if t.phase.value == "night" and t.player_id == player.id and t.action:
+        if t.phase == "night" and t.player_id == player.id and t.action:
             action_type = t.action.get("type")
             round_num = t.round
             if action_type == "witch":
                 if t.action.get("save"):
                     # Find who the wolves targeted that night
-                    wolf_target_id = next((wt.action.get("target") for wt in state.history if wt.round == t.round and wt.phase.value == "night" and wt.action and wt.action.get("type") == "werewolf" and wt.action.get("target")), None)
+                    wolf_target_id = next((wt.action.get("target") for wt in state.history if wt.round == t.round and wt.phase == "night" and wt.action and wt.action.get("type") == "werewolf" and wt.action.get("target")), None)
                     tp = state.get_player(wolf_target_id) if wolf_target_id else None
                     if tp:
                         personal_history.append(f"第{round_num}夜: 你使用了【解药】救活了 {tp.seat}号。")
@@ -228,24 +228,43 @@ async def ai_night_action(player: Player, state: GameState) -> dict:
     return data
 
 
-async def ai_vote(player: Player, state: GameState) -> str:
+async def ai_vote(player: Player, state: GameState) -> dict:
     ctx = _build_context(state, player)
     speeches = "\n".join(
         f"{state.get_player(t.player_id).seat}号{state.get_player(t.player_id).name}: {t.speech.text}"
         for t in state.history if t.speech and t.round == state.round and t.phase == "day_discuss"
         and state.get_player(t.player_id)
     )
-    alive = ", ".join(f"{p.seat}号({p.name})" for p in state.alive_players() if p.id != player.id)
+    # For wolves: exclude teammates from available vote targets
+    wolf_roles = (Role.WEREWOLF, Role.WHITE_WOLF_KING)
+    if player.role in wolf_roles:
+        ally_ids = {p.id for p in state.alive_players() if p.role in wolf_roles and p.id != player.id}
+        valid_targets = [p for p in state.alive_players() if p.id != player.id and p.id not in ally_ids]
+    else:
+        ally_ids = set()
+        valid_targets = [p for p in state.alive_players() if p.id != player.id]
+    
+    alive = ", ".join(f"{p.seat}号({p.name})" for p in valid_targets)
     prompt = VOTE_PROMPT.format(game_context=ctx, speeches=speeches or "暂无发言", alive_players=alive)
     raw = await _call_llm(player.model, prompt)
     data = _parse_json(raw)
     
     target = data.get("target")
+    reason = data.get("reason", "未提供理由")
+    
+    result = {"target": "", "reason": reason}
+    
     if target:
         try:
             target_seat = int(str(target).replace("号", ""))
-            target_p = next((p for p in state.alive_players() if p.seat == target_seat), None)
-            return target_p.id if target_p else ""
+            target_p = next((p for p in valid_targets if p.seat == target_seat), None)
+            if target_p:
+                result["target"] = target_p.id
         except Exception:
-            return ""
-    return ""
+            pass
+    
+    if not result["target"] and valid_targets:
+        # Fallback: pick random valid target (non-teammate)
+        result["target"] = valid_targets[0].id
+        
+    return result

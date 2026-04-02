@@ -20,6 +20,7 @@ class GameOrchestrator:
         self.enable_tts = enable_tts
         self._listeners: list = []
         self.vote_history: list[dict] = []  # Store all rounds' vote records
+        self._audio_event = asyncio.Event()
 
     def on_event(self, cb):
         self._listeners.append(cb)
@@ -27,6 +28,37 @@ class GameOrchestrator:
     async def emit(self, event: dict):
         for cb in self._listeners:
             await cb(event)
+            
+    async def _wait_for_audio(self):
+        """Wait for frontend to signal audio finished or timeout."""
+        if not self.enable_tts:
+            return
+        try:
+            self._audio_event.clear()
+            # Wait for signal with 15s timeout
+            await asyncio.wait_for(self._audio_event.wait(), timeout=15.0)
+        except asyncio.TimeoutError:
+            log.warning("Audio sync timeout")
+        except Exception as e:
+            log.error(f"Error waiting for audio: {e}")
+
+    def signal_audio_finished(self):
+        """Called by websocket handler when frontend signals audio done."""
+        self._audio_event.set()
+
+    async def _narrator_speak(self, text: str):
+        """Helper for narrator speech with optional TTS."""
+        audio = None
+        if self.enable_tts:
+            audio = await synthesize(text, "narrator")
+        
+        await self.emit({
+            "type": "event",
+            "content": text,
+            "audio": audio
+        })
+        if audio:
+            await self._wait_for_audio()
 
     async def run(self):
         """Run the full game loop."""
@@ -38,6 +70,7 @@ class GameOrchestrator:
             # --- NIGHT ---
             self.state.phase = Phase.NIGHT
             await self.emit({"type": "phase", "phase": "night", "round": self.state.round})
+            await self._narrator_speak("天黑请闭眼。")
             await asyncio.sleep(0.5)
 
             actions = await self._run_night_actions()
@@ -50,8 +83,15 @@ class GameOrchestrator:
 
             # --- DAWN ---
             await self.engine.run_dawn(dead)
-            await self.emit({"type": "dawn", "dead": dead, "round": self.state.round,
-                             "dead_names": [f"{self.state.get_player(d).seat}号{self.state.get_player(d).name}" for d in dead if self.state.get_player(d)]})
+            dead_names = [f"{self.state.get_player(d).seat}号{self.state.get_player(d).name}" for d in dead if self.state.get_player(d)]
+            announcement = "天亮了。"
+            if dead_names:
+                announcement += f"昨晚出局的是：{', '.join(dead_names)}。"
+            else:
+                announcement += "昨晚是平安夜，无人出局。"
+            
+            await self.emit({"type": "dawn", "dead": dead, "round": self.state.round, "dead_names": dead_names})
+            await self._narrator_speak(announcement)
             await asyncio.sleep(1)
 
             # Hunter trigger on night death
@@ -210,7 +250,7 @@ class GameOrchestrator:
             record = TurnRecord(
                 round=self.state.round, phase="day_discuss",
                 player_id=player.id, thought=thought, speech=speech,
-                audio_url="" if not audio else "data:audio/mp3;base64," + audio[:50],
+                audio_url="" if not audio else "data:audio/mp3;base64," + audio,
                 contrast_score=contrast,
             )
             self.state.history.append(record)
@@ -229,6 +269,9 @@ class GameOrchestrator:
                 "contrast_score": contrast,
                 "audio": audio,
             })
+            
+            # Wait for TTS if enabled
+            await self._wait_for_audio()
 
             if speech.action == "explode" and player.role == Role.WHITE_WOLF_KING:
                 # White Wolf King explodes
@@ -250,15 +293,34 @@ class GameOrchestrator:
     async def _run_vote(self) -> str | None:
         alive = self.state.alive_players()
         votes = {}
+        reasons = {}
         for player in alive:
-            target = await ai_vote(player, self.state)
-            # Validate target
-            valid_ids = [p.id for p in alive if p.id != player.id]
-            if target not in valid_ids:
+            res = await ai_vote(player, self.state)
+            target = res.get("target")
+            reason = res.get("reason", "未提供理由")
+            
+            # Validate: target must be alive and not self
+            wolf_roles = (Role.WEREWOLF, Role.WHITE_WOLF_KING)
+            if player.role in wolf_roles:
+                ally_ids = {p.id for p in alive if p.role in wolf_roles and p.id != player.id}
+                valid_ids = [p.id for p in alive if p.id != player.id and p.id not in ally_ids]
+            else:
+                valid_ids = [p.id for p in alive if p.id != player.id]
+            
+            if not target or target not in valid_ids:
                 target = random.choice(valid_ids) if valid_ids else ""
+            
             votes[player.id] = target
-            await self.emit({"type": "vote_cast", "player": player.id, "seat": player.seat,
-                             "name": player.name, "target": target})
+            reasons[player.id] = reason
+            
+            await self.emit({
+                "type": "vote_cast", 
+                "player": player.id, 
+                "seat": player.seat,
+                "name": player.name, 
+                "target": target,
+                "reason": reason
+            })
 
         result = await self.engine.run_vote(votes)
 
@@ -268,17 +330,27 @@ class GameOrchestrator:
         self.vote_history.append({
             "round": self.state.round,
             "votes": dict(votes),
+            "reasons": dict(reasons),
             "counts": vote_counts,
             "eliminated": result,
         })
+        
+        # Add rich summary to state history for global review
         self.state.history.append(TurnRecord(
-            round=self.state.round, phase="vote",
+            round=self.state.round, 
+            phase="vote",
             player_id="system",
-            action={"type": "vote_result", "votes": dict(votes), "counts": vote_counts, "eliminated": result},
+            action={
+                "type": "vote_result_detail",
+                "round": self.state.round,
+                "votes": votes,
+                "reasons": reasons,
+                "counts": vote_counts,
+                "eliminated": result
+            }
         ))
 
         return result
-
     async def _hunter_shoot(self, hunter):
         """Hunter shoots on death"""
         alive = self.state.alive_players()

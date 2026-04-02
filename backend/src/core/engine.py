@@ -125,7 +125,6 @@ class GameEngine:
 
     async def run_dawn(self, dead: list[str]):
         self.state.phase = Phase.DAWN
-        await self.broadcast({"type": "dawn", "dead": dead, "round": self.state.round})
 
     async def run_discussion(self):
         self.state.phase = Phase.DAY_DISCUSS

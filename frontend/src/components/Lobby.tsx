@@ -120,32 +120,50 @@ export function Lobby() {
                   <h3 className="text-xl font-bold text-text-primary mb-2 flex items-center gap-2">
                     <span className="w-2 h-2 rounded-full bg-accent-red" /> 核心目标
                   </h3>
-                  <p>游戏分为**好人阵营**和**狼人阵营**。狼人杀光所有好人或所有神职即获胜；好人通过投票处决所有狼人获胜。</p>
+                  <p className="text-sm">游戏分为<span className="text-accent-green font-bold">好人阵营</span>和<span className="text-accent-red font-bold">狼人阵营</span>。狼人杀光所有好人或所有神职即获胜；好人通过投票处决所有狼人获胜。</p>
                 </section>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
-                    <h4 className="font-bold text-accent-purple mb-1">🔍 预言家 (Seer)</h4>
-                    <p className="text-sm">每晚可查验一人身份。若验出狼人（**查杀**），应在白天果断起跳并引导好人放逐之。若验出好人（**金水**），则该人为铁保牌。</p>
+                <section>
+                  <h3 className="text-base font-bold text-accent-red mb-3">🐺 狼人阵营</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="p-4 rounded-xl bg-red-950/30 border border-red-900/50">
+                      <h4 className="font-bold text-red-400 mb-1">🐺 狼人 (Werewolf)</h4>
+                      <p className="text-sm">每晚与同伴共同杀害一人。白天需伪装成好人，通过悍跳、倒钩等手段混淆视听。<span className="text-red-400 font-bold">不能在投票中对队友下手。</span></p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-red-950/30 border border-red-900/50 relative overflow-hidden">
+                      <div className="absolute top-2 right-2 text-xs bg-red-500 text-white px-2 py-0.5 rounded-full font-bold">NEW</div>
+                      <h4 className="font-bold text-red-300 mb-1">🐺👑 白狼王 (White Wolf King)</h4>
+                      <p className="text-sm">属于狼人阵营。白天发言时若判断局势危急，可宣布<span className="text-red-300 font-bold">自爆</span>并强制带走场上任意一名玩家，随后跳过投票直接进入黑夜。</p>
+                      <p className="text-xs text-red-400/70 mt-1">💥 自爆后两人同时出局，狼阵营获得极大战略优势。</p>
+                    </div>
                   </div>
-                  <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
-                    <h4 className="font-bold text-accent-green mb-1">🧪 女巫 (Witch)</h4>
-                    <p className="text-sm">拥有一瓶解药（救活被杀者）和一瓶毒药（毒杀一人）。第一晚被杀的人通常值得救，但要警惕狼人自刀博取信任。</p>
+                </section>
+                <section>
+                  <h3 className="text-base font-bold text-accent-purple mb-3">🛡️ 好人阵营（神职）</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
+                      <h4 className="font-bold text-yellow-400 mb-1">🔍 预言家 (Seer)</h4>
+                      <p className="text-sm">每晚可查验一人身份。验出狼人应果断起跳报<span className="text-yellow-400 font-bold">查杀</span>；验出好人则下发<span className="text-accent-green font-bold">金水</span>。</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
+                      <h4 className="font-bold text-purple-400 mb-1">🧪 女巫 (Witch)</h4>
+                      <p className="text-sm">拥有<span className="text-accent-green font-bold">解药x1</span>和<span className="text-accent-red font-bold">毒药x1</span>。每晚至多用一瓶，<span className="text-red-400 font-bold">女巫不可自救</span>。</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
+                      <h4 className="font-bold text-orange-400 mb-1">🎯 猎人 (Hunter)</h4>
+                      <p className="text-sm">被杀或被投票出局时，可<span className="text-orange-400 font-bold">亮牌开枪带走</span>一名玩家。若被女巫毒杀则技能无效。</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
+                      <h4 className="font-bold text-blue-400 mb-1">🛡️ 守卫 (Guardian)</h4>
+                      <p className="text-sm">每晚守护一人不被杀，但<span className="text-blue-400 font-bold">不能连守同一人</span>。同守同救则该玩家仍然死亡。</p>
+                    </div>
                   </div>
-                  <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
-                    <h4 className="font-bold text-accent-red mb-1">🐺 狼人 (Werewolf)</h4>
-                    <p className="text-sm">每晚杀害一人。白天需通过“悍跳”伪装成神职，或通过“倒钩”潜伏在好人中，混淆视听。</p>
-                  </div>
-                  <div className="p-4 rounded-xl bg-bg-secondary/50 border border-border">
-                    <h4 className="font-bold text-accent-blue mb-1">🛡️ 守卫 (Guardian)</h4>
-                    <p className="text-sm">每晚可守护一人不被杀。不能连续两晚守护同一人。若守护的目标同时也获救，会产生“同守同救”原则（人物必定死亡）。</p>
-                  </div>
-                </div>
+                </section>
                 <section className="bg-bg-secondary p-4 rounded-xl border-l-4 border-accent-gold">
-                  <h3 className="text-lg font-bold text-text-primary mb-2">💡 专家提示：如何赢得博弈？</h3>
+                  <h3 className="text-lg font-bold text-text-primary mb-2">💡 观战技巧</h3>
                   <ul className="list-disc list-inside space-y-1 text-sm">
-                    <li><span className="text-accent-gold font-bold">听音辩位</span>：观察谁的发言存在逻辑断层，谁在试图转移查杀焦点。</li>
-                    <li><span className="text-accent-gold font-bold">反差分析</span>：使用本应用的“反差指数”观察 AI 的发言与其内心想法是否存在剧烈冲突。</li>
-                    <li><span className="text-accent-gold font-bold">票型追踪</span>：关键投票时刻弃票或反向投票的人，往往是潜伏的狼人。</li>
+                    <li><span className="text-accent-gold font-bold">反差指数</span>：AI 内心想法 vs 公开发言差异越大越可疑。</li>
+                    <li><span className="text-accent-gold font-bold">票型追踪</span>：投票时弃票或反向投票的人往往是潜伏的狼人。</li>
+                    <li><span className="text-accent-gold font-bold">白狼观察</span>：注意谁在白天突然变得激进——可能是白狼王在寻找自爆时机！</li>
                   </ul>
                 </section>
               </div>

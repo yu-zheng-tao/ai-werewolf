@@ -54,6 +54,7 @@ export interface GameEvent {
   target?: string
   target_name?: string
   hunter?: string
+  reason?: string
   message?: string
   players?: PlayerInfo[]
 }
@@ -79,7 +80,7 @@ export interface GameSnapshot {
 
 export const ROLE_CONFIG: Record<RoleType, { label: string; color: string; emoji: string; image: string }> = {
   werewolf: { label: '狼人', color: '#dc2626', emoji: '🐺', image: '/assets/roles/werewolf.png' },
-  white_wolf_king: { label: '白狼王', color: '#b91c1c', emoji: '🐺👑', image: '/assets/roles/werewolf.png' },
+  white_wolf_king: { label: '白狼王', color: '#b91c1c', emoji: '🐺👑', image: '/assets/roles/white_wolf_king.png' },
   seer: { label: '预言家', color: '#fbbf24', emoji: '🔮', image: '/assets/roles/seer.png' },
   witch: { label: '女巫', color: '#a855f7', emoji: '🧪', image: '/assets/roles/witch.png' },
   hunter: { label: '猎人', color: '#f97316', emoji: '🎯', image: '/assets/roles/hunter.png' },
