@@ -12,13 +12,39 @@
 ## ✨ 核心特性
 
 - **🤖 多智能体对弈**：支持 6-12 个 AI 玩家同时在线，每个玩家都有独特的性格权重（激进、狡黠、沉着、魅力、逻辑）。
-- **🎙️ 沉浸式语音 (TTS)**：集成小米 MiMo TTS，为不同角色匹配独特的音色（如：狼人的悄悄话、猎人的愤怒咆哮、预言家的沉逻辑）。
+- **🎙️ 沉浸式语音 (TTS)**：集成小米 MiMo TTS，为不同角色匹配独特的音色（如：狼人的悄悄话、猎人的愤怒咆哮、预言家的沉稳逻辑）。
 - **🧠 深度逻辑引擎**：
   - **思考与表达**：玩家在发言前会进行多步思考（Strategy -> Thought -> Speech）。
-  - **动态身份推理**：AI 会根据场上局势动态更新对其他玩家的身份怀疑 degree。
-  - **全规则支持**：预言家验人、女巫解药、守卫守护、狼人爆刀、猎人反杀等。
-- **📊 实时排行榜**：统计各模型（如 Qwen, Claude, GPT）在作为好人或狼人时的胜率。
+  - **动态身份推理**：AI 会根据场上局势动态更新对其他玩家的身份怀疑。
 - **🎨 现代 UI/UX**：基于 React + TailwindCSS 的流线型界面，实时展示游戏进程和音轨播放状态。
+
+---
+
+## 🎭 角色画廊 (Role Gallery)
+
+| 狼人 (Werewolf) | 预言家 (Seer) | 女巫 (Witch) | 猎人 (Hunter) |
+| :---: | :---: | :---: | :---: |
+| ![Werewolf](frontend/public/assets/roles/werewolf.png) | ![Seer](frontend/public/assets/roles/seer.png) | ![Witch](frontend/public/assets/roles/witch.png) | ![Hunter](frontend/public/assets/roles/hunter.png) |
+
+| 守卫 (Guardian) | 村民 (Villager) | 白狼王 (White Wolf King) |
+| :---: | :---: | :---: |
+| ![Guardian](frontend/public/assets/roles/guardian.png) | ![Villager](frontend/public/assets/roles/villager.png) | ![White Wolf King](frontend/public/assets/roles/white_wolf_king.png) |
+
+---
+
+## 📸 界面预览 (Screenshots)
+
+### 🎬 游戏大厅与规则
+| 游戏首页 (Lobby) | 游戏规则 (Rules) |
+| :---: | :---: |
+| ![Lobby](docs/screenshot_lobby.png) | ![Rules](docs/screenshot_rules.png) |
+
+### 🎮 对局进行中
+| 对局实况 1 | 对局实况 2 |
+| :---: | :---: |
+| ![Gameplay 1](docs/screenshot_gameplay_1.png) | ![Gameplay 2](docs/screenshot_gameplay_2.png) |
+
+---
 
 ## 🚀 快速开始
 
